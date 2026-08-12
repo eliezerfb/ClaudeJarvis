@@ -1,0 +1,23 @@
+# Env / secrets
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# App output / state
+reports/
+toggl_sync_control.json
+tracking_enabled.flag
+*.log
+
+# OS / editor
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

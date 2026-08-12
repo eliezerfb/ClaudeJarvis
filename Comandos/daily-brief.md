@@ -1,0 +1,78 @@
+# /daily-brief — Resumo do dia anterior por card via Toggl + Jira
+
+Cruza time entries do Toggl Track de ontem com os cards Jira trackeados,
+gerando um resumo curto (1 parágrafo) do que foi feito em cada card.
+
+**Uso:** `/daily-brief` (sem argumentos).
+
+## Pré-requisitos
+
+1. `C:\Workspace\ClaudeJarvis\.env` configurado (`TOGGL_API_TOKEN`, `TOGGL_WORKSPACE_ID`).
+2. MCP Atlassian autenticado (cloudId disponível).
+
+## Instruções para o agente orquestrador
+
+### Etapa 1 — Determinar intervalo de datas
+
+Calcule a data de hoje (fuso local).
+
+- **Se hoje for segunda-feira:** intervalo = última sexta-feira até domingo (3 dias corridos).
+- **Qualquer outro dia:** intervalo = ontem (1 dia).
+
+### Etapa 2 — Buscar time entries (com fallback de até 3 dias)
+
+Execute (via Bash) `python C:\Workspace\ClaudeJarvis\toggl_list.py <start_date> <end_date>` com o
+intervalo da Etapa 1 (formato `YYYY-MM-DD`, mesma data em start/end quando é 1 dia só).
+
+- **Se retornar "Nenhum time entry encontrado no periodo":** volte um dia (subtraia 1
+  dia de `start_date` e `end_date`) e tente novamente.
+- Repita o retrocesso no máximo **3 vezes** (não contando a tentativa inicial da Etapa 1).
+- **Se mesmo após as 3 tentativas extras não houver entries:** informe o dev
+  "Nenhum time entry encontrado nos últimos 4 dias verificados." e encerre o comando.
+
+### Etapa 3 — Extrair cards únicos das descrições
+
+Para cada linha retornada por `toggl_list.py`, extraia o card Jira do início da
+descrição usando o padrão `^([A-Z][A-Z0-9]*-\d+)` (mesma regra usada em
+`C:\Workspace\ClaudeJarvis\toggl_worklog_csv.py`).
+
+- Descarte entries sem card no início da descrição (ex.: "Reunião", "Daily").
+- Monte a lista de **cards únicos** (dedupe por ID) encontrados no intervalo
+  que efetivamente teve resultado (Etapa 2).
+- **Se a lista ficar vazia** (só havia entries sem ticket): informe o dev e encerre.
+
+### Etapa 4 — Coletar contexto de cada card no Jira
+
+Para **cada card único** da Etapa 3, use `getJiraIssue` para obter:
+
+- Título, descrição, status atual
+- Comentários (histórico completo)
+
+### Etapa 5 — Gerar resumo por card
+
+Para cada card, gere **no máximo um parágrafo** descrevendo o que foi feito,
+com base nos comentários e na descrição do card (o que mudou, o que foi
+implementado/corrigido, estado atual). Sem bullet points, sem repetir o
+título do card no corpo do parágrafo.
+
+### Etapa 6 — Exibir resultado
+
+Apresente o resumo consolidado:
+
+```text
+## Daily Brief — [data(s) do intervalo com entries]
+
+### [CARD-ID] — [título do card]
+[parágrafo de resumo]
+
+### [CARD-ID-2] — [título do card 2]
+[parágrafo de resumo]
+```
+
+Não posta em Jira nem em nenhum outro sistema — apenas exibe na conversa.
+
+## Restrições
+
+- Não modifica cards Jira (sem comentário, sem transição de status).
+- Não versiona nem salva o resumo em arquivo — output é só para a conversa.
+- Fallback de datas é sequencial (dia a dia), nunca pula direto para o limite de 3 dias.

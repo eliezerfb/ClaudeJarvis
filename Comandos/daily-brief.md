@@ -96,8 +96,18 @@ Rode `python C:\Workspace\ClaudeJarvis\toggl_ate_que_horas.py` (mesmo venv da Et
 e mostre a saída logo abaixo do brief, tal como veio (sem reformatar). Best-effort:
 se falhar, registre o erro e não invente horário — não bloqueia o restante do comando.
 
+### Etapa 8 — Perguntar sobre sincronização de horas com Jira
+
+Após exibir o brief e o horário de saída, pergunte ao dev se deseja sincronizar
+as horas trackeadas com o worklog do Jira (skill `sincronizar-horas-jira`).
+
+- **Se sim:** execute o comando `/sincronizar-horas-jira` (mesmo intervalo de
+  datas usado nas Etapas 1/2 do brief).
+- **Se não:** encerre o comando sem executar nada.
+
 ## Restrições
 
-- Não modifica cards Jira (sem comentário, sem transição de status).
+- Não modifica cards Jira (sem comentário, sem transição de status) — exceto
+  pelo worklog lançado na Etapa 8, e somente se o dev confirmar.
 - Não versiona nem salva o resumo em arquivo — output é só para a conversa.
 - Fallback de datas é sequencial (dia a dia), nunca pula direto para o limite de 3 dias.

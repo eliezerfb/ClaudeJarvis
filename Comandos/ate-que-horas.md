@@ -31,6 +31,16 @@ Se o script falhar (ex.: credencial expirada, planilha sem acesso, nenhuma
 aba com linha preenchida), mostre a mensagem de erro e não invente um
 horário de saída.
 
+Depois, rode também `usage-check.bat` (raiz do projeto) e mostre a saída
+completa — informa quanto de tokens/uso Claude ainda resta e o ETA.
+
+```
+C:\Workspace\ClaudeJarvis\usage-check.bat
+```
+
+Se esse script falhar, mostre o erro mas não bloqueia a resposta do
+horário de saída (que já foi apresentado antes).
+
 ## Restrições
 
 - Não escreve nada na planilha — o script é só leitura (Toggl + Sheets).

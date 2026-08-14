@@ -35,8 +35,10 @@ Depois, rode também `usage-check.bat` (raiz do projeto) e mostre a saída
 completa — informa quanto de tokens/uso Claude ainda resta e o ETA.
 
 ```
-C:\Workspace\ClaudeJarvis\usage-check.bat
+C:\Workspace\ClaudeJarvis\usage-check.bat skip-html
 ```
+
+(o argumento `skip-html` evita abrir o navegador nesse fluxo)
 
 Se esse script falhar, mostre o erro mas não bloqueia a resposta do
 horário de saída (que já foi apresentado antes).

@@ -38,6 +38,21 @@ def load_credentials(script_file):
     return api_token, workspace_id, project_id or None
 
 
+def load_google_config(script_file):
+    env_path = os.path.join(os.path.dirname(os.path.abspath(script_file)), ".env")
+    env = load_env(env_path)
+    spreadsheet_id = os.environ.get("GOOGLE_SHEETS_SPREADSHEET_ID") or env.get("GOOGLE_SHEETS_SPREADSHEET_ID")
+    service_account_file = os.environ.get("GOOGLE_SERVICE_ACCOUNT_FILE") or env.get("GOOGLE_SERVICE_ACCOUNT_FILE")
+    if not spreadsheet_id or not service_account_file:
+        raise SystemExit(
+            "GOOGLE_SHEETS_SPREADSHEET_ID e GOOGLE_SERVICE_ACCOUNT_FILE precisam estar "
+            "definidos em .env (veja .env.example) ou como variaveis de ambiente."
+        )
+    if not os.path.isfile(service_account_file):
+        raise SystemExit(f"Arquivo de service account nao encontrado: {service_account_file}")
+    return spreadsheet_id, service_account_file
+
+
 def _build_request(method, url, api_token, body=None):
     auth = base64.b64encode(f"{api_token}:api_token".encode("utf-8")).decode("ascii")
     headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}

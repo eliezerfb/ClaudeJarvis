@@ -64,6 +64,89 @@ Regras da conversão:
 - `Timespent`: horas/minutos da `Duration`, arredondado para baixo (segundos descartados), formato `"Xh Ym"`.
 - `Comment`: `"Logs H:MM:SS"` com a duração original completa.
 
+## Sincronizar com planilha de horas (Google Sheets)
+
+`toggl_sheets_sync.py` preenche a planilha "Controle de Horas 2026" com os horários
+de início/fim detectados no Toggl (colunas Período 1-4 de cada aba de mês). É o
+único script deste repo com dependência externa. Use um ambiente virtual isolado
+(`requirements.txt` já tem as duas libs necessárias):
+
+```
+python -m venv .venv
+.venv\Scripts\activate          # Windows (cmd/PowerShell)
+pip install -r requirements.txt
+```
+
+`.venv/` não é versionado (ver `.gitignore`). Com o venv ativado, `python toggl_sheets_sync.py ...` usa essas libs automaticamente.
+
+### Setup (uma vez)
+
+1. Crie um projeto em https://console.cloud.google.com/projectcreate
+2. Ative a Sheets API: https://console.cloud.google.com/apis/library/sheets.googleapis.com (com o projeto certo selecionado)
+3. APIs & Services → Credentials → Create Credentials → Service Account → dê um nome (ex. `toggl-sync`) → Create and continue → Done
+4. Abra a service account criada → aba "Keys" → Add Key → Create new key → JSON → baixa o arquivo
+5. Salve o arquivo como `credentials.json` neste diretório (não versionado, já no `.gitignore`)
+6. Abra o JSON e copie o `client_email` (algo como `toggl-sync@SEU_PROJETO.iam.gserviceaccount.com`)
+7. Na planilha "Controle de Horas 2026" → Compartilhar → cole esse e-mail → permissão **Editor**
+8. Preencha no `.env`:
+   ```
+   GOOGLE_SHEETS_SPREADSHEET_ID=<id da planilha, da URL .../d/ID/edit>
+   GOOGLE_SERVICE_ACCOUNT_FILE=credentials.json
+   ```
+
+### Uso
+
+```
+python toggl_sheets_sync.py                                 # auto: detecta o ultimo dia
+                                                              # sincronizado e preenche até ontem
+python toggl_sheets_sync.py 2026-08-05 2026-08-12            # intervalo explicito
+python toggl_sheets_sync.py 2026-08-05 2026-08-12 --dry-run  # so mostra o que faria
+```
+
+Sem argumentos, o script lê a planilha, acha a última data com linha preenchida
+(aba do mês atual ou meses anteriores, se o mês atual ainda estiver vazio) e
+sincroniza automaticamente do dia seguinte até **ontem** — não precisa lembrar de
+rodar todo dia, só de vez em quando.
+
+**Hoje nunca é sincronizado** (nem no modo auto, nem passando datas explícitas —
+a data final é sempre limitada a ontem): o dia em andamento no Toggl pode ter
+timer aberto ou período incompleto, e sincronizar um dia parcial geraria Total
+Diário errado na planilha.
+
+Dias sem time entry no Toggl são ignorados (não cria linha em branco — mesma
+convenção de dias não trabalhados já usada na planilha). A aba de mês é escolhida
+pela data (`Jan`...`Dez`, note-se `Sep` em vez de `Set`). Total Diário e Saldo são
+fórmulas já existentes na planilha e não são sobrescritas.
+
+**Virada de mês:** quando a aba do mês novo ainda não tem nenhuma linha de dia
+preenchida, o script copia a última linha de dia do mês anterior (fórmulas e
+formatação) para a primeira linha do mês novo, e copia o valor de Saldo dessa
+linha para "Saldo Anterior" (K3) do mês novo — automático, sem precisar digitar
+nada à mão. Só falha se as duas abas (mês novo e mês anterior) estiverem vazias.
+
+## Quanto falta trabalhar hoje
+
+`toggl_ate_que_horas.py` lê o último Saldo (banco de horas) da planilha, soma o
+que já foi trabalhado hoje no Toggl e calcula o horário de saída necessário pra
+zerar o saldo ao final do dia:
+
+```
+python toggl_ate_que_horas.py
+```
+
+Saída, exemplo:
+
+```
+Saldo atual ('Ago', linha 10): -0:02
+Jornada diaria: 8:30
+Trabalhado hoje até agora: 8:11
+Falta trabalhar: 0:21
+Sem novas pausas a partir de agora, saindo às 17:20 o saldo zera.
+```
+
+Se a meta do dia já foi atingida, informa isso em vez de um horário (e quanto de
+banco positivo sobra). Mesma configuração/venv do `toggl_sheets_sync.py`.
+
 ## Chave de ativação
 
 `tracking_enabled.flag` contém `true` ou `false` — é a chave que outro script/integração usa para decidir se deve trackear o tempo. Trocar pra `false` desativa o recurso sem precisar remover configuração ou credenciais.
@@ -82,4 +165,6 @@ Regras da conversão:
 - `toggl_list.py` — lista time entries em um período (`GET /me/time_entries?start_date=...&end_date=...`, limite de 1000 entries pela API)
 - `toggl_export_csv.py` — exporta relatório detalhado em CSV via Reports API v3 (`POST /reports/api/v3/workspace/{id}/search/time_entries.csv`)
 - `toggl_worklog_csv.py` — converte o CSV de `toggl_export_csv.py` para formato de worklog de importação no Jira
+- `toggl_sheets_sync.py` — sincroniza Toggl para a planilha "Controle de Horas 2026" (Google Sheets)
+- `toggl_ate_que_horas.py` — calcula o horário de saída pra zerar o saldo de horas do dia
 - `tracking_enabled.flag` — chave `true`/`false` lida por outro script para ativar/desativar o tracking

@@ -7,10 +7,29 @@ gerando um resumo curto (1 parágrafo) do que foi feito em cada card.
 
 ## Pré-requisitos
 
-1. `C:\Workspace\ClaudeJarvis\.env` configurado (`TOGGL_API_TOKEN`, `TOGGL_WORKSPACE_ID`).
+1. `C:\Workspace\ClaudeJarvis\.env` configurado (`TOGGL_API_TOKEN`, `TOGGL_WORKSPACE_ID`,
+   `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_FILE`).
 2. MCP Atlassian autenticado (cloudId disponível).
+3. Ambiente virtual criado em `C:\Workspace\ClaudeJarvis\.venv` com as dependências
+   de `requirements.txt` instaladas (`toggl_sheets_sync.py` usa `google-api-python-client`
+   e `google-auth`, que não são stdlib).
 
 ## Instruções para o agente orquestrador
+
+### Etapa 0 — Sincronizar planilha de horas
+
+Antes de gerar o brief, ative o ambiente virtual e rode o sync do Toggl pra
+planilha "Controle de Horas 2026" (via Bash, no diretório `C:\Workspace\ClaudeJarvis`):
+
+```
+.venv\Scripts\activate
+python toggl_sheets_sync.py
+```
+
+Sem argumentos, o script detecta sozinho o último dia sincronizado e preenche
+até ontem (nunca sincroniza hoje). Essa etapa é best-effort: se falhar (ex.:
+credencial expirada, planilha sem acesso), registre o erro e siga para a
+Etapa 1 normalmente — a sincronização da planilha não bloqueia o daily brief.
 
 ### Etapa 1 — Determinar intervalo de datas
 
@@ -70,6 +89,12 @@ Apresente o resumo consolidado:
 ```
 
 Não posta em Jira nem em nenhum outro sistema — apenas exibe na conversa.
+
+### Etapa 7 — Horário de saída de hoje
+
+Rode `python C:\Workspace\ClaudeJarvis\toggl_ate_que_horas.py` (mesmo venv da Etapa 0)
+e mostre a saída logo abaixo do brief, tal como veio (sem reformatar). Best-effort:
+se falhar, registre o erro e não invente horário — não bloqueia o restante do comando.
 
 ## Restrições
 

@@ -3,7 +3,10 @@
 Cruza time entries do Toggl Track de ontem com os cards Jira trackeados,
 gerando um resumo curto (1 parágrafo) do que foi feito em cada card.
 
-**Uso:** `/daily-brief` (sem argumentos).
+**Uso:**
+- `/daily-brief` — sem argumentos, usa o dia anterior à data atual real.
+- `/daily-brief 2026-08-14` — uma data específica.
+- `/daily-brief 2026-08-10 2026-08-12` — intervalo específico.
 
 ## Pré-requisitos
 
@@ -33,19 +36,30 @@ Etapa 1 normalmente — a sincronização da planilha não bloqueia o daily brie
 
 ### Etapa 1 — Determinar intervalo de datas
 
-Calcule a data de hoje (fuso local).
-
-- **Se hoje for segunda-feira:** intervalo = última sexta-feira até domingo (3 dias corridos).
-- **Qualquer outro dia:** intervalo = ontem (1 dia).
+- **Se o dev passou data(s) como argumento do comando:** use exatamente o que
+  foi passado — uma data única vira `start_date = end_date = <data>`; duas
+  datas viram o intervalo literal. Pule o restante desta etapa (sem cálculo
+  de "ontem", sem regra de segunda-feira) e vá direto para a Etapa 2.
+- **Sem argumento:** nunca confie em uma data de contexto/memória da sessão —
+  ela pode estar desatualizada, especialmente em sessões longas ou que
+  atravessam a virada do dia. Rode `date` via Bash (ou `Get-Date` via
+  PowerShell) para obter a data real do sistema operacional **neste momento**,
+  e calcule "ontem" a partir desse valor.
+  - **Se hoje (real) for segunda-feira:** intervalo = última sexta-feira até domingo (3 dias corridos).
+  - **Qualquer outro dia:** intervalo = ontem (1 dia).
 
 ### Etapa 2 — Buscar time entries (com fallback de até 3 dias)
 
 Execute (via Bash) `python C:\Workspace\ClaudeJarvis\toggl_list.py <start_date> <end_date>` com o
 intervalo da Etapa 1 (formato `YYYY-MM-DD`, mesma data em start/end quando é 1 dia só).
 
-- **Se retornar "Nenhum time entry encontrado no periodo":** volte um dia (subtraia 1
-  dia de `start_date` e `end_date`) e tente novamente.
-- Repita o retrocesso no máximo **3 vezes** (não contando a tentativa inicial da Etapa 1).
+- **Se o dev passou data(s) explícita(s) na Etapa 1:** sem fallback — se não
+  houver entries, informe "Nenhum time entry encontrado no período informado."
+  e encerre. Não volte dias automaticamente sobre uma data pedida pelo dev.
+- **Sem data explícita (intervalo calculado automaticamente):**
+  - **Se retornar "Nenhum time entry encontrado no periodo":** volte um dia (subtraia 1
+    dia de `start_date` e `end_date`) e tente novamente.
+  - Repita o retrocesso no máximo **3 vezes** (não contando a tentativa inicial da Etapa 1).
 - **Se mesmo após as 3 tentativas extras não houver entries:** informe o dev
   "Nenhum time entry encontrado nos últimos 4 dias verificados." e encerre o comando.
 
